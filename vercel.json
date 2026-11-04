@@ -1,0 +1,13 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/chzzk/:match*",
+      "destination": "/api/chzzk/[...path]"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
+

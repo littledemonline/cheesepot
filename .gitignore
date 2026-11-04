@@ -1,0 +1,30 @@
+# Dependencies (용량이 크고 다운받으면 되는 라이브러리들)
+node_modules/
+
+# Production build outputs
+dist/
+dist-ssr/
+
+# Environment variables & Secret keys (보안 키 파일 절대 업로드 금지!)
+.env
+.env.local
+.env.*.local
+*.env
+
+# Logs & temp files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Editor directories
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
