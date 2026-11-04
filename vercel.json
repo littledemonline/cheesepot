@@ -1,8 +1,9 @@
 {
+  "version": 2,
   "rewrites": [
     {
-      "source": "/api/chzzk/:match*",
-      "destination": "/api/chzzk/[...path]"
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
     },
     {
       "source": "/(.*)",
@@ -10,4 +11,3 @@
     }
   ]
 }
-
