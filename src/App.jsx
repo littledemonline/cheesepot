@@ -57,27 +57,33 @@ export default function App() {
     });
 
     if (userProfile?.channelId) {
-      // 1. 이미 chatChannelId가 있는 경우 즉시 연결
-      if (userProfile.chatChannelId) {
-        chzzkChatClient.connect(userProfile.chatChannelId, userProfile.channelName);
-      } else {
-        // 2. chatChannelId가 없는 경우 (예: 로그인 당시 오프라인이었거나 캐시된 경우) 실시간 조회 후 연결
-        fetch('/api/chzzk/channel-info', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ channelId: userProfile.channelId })
-        })
-          .then(res => res.json())
-          .then(data => {
-            if (data.success && data.content?.chatChannelId) {
-              const updatedUser = { ...userProfile, chatChannelId: data.content.chatChannelId };
+      // 항상 최신 방송의 chatChannelId를 조회하여 연결 (방송 재시작 시 chatChannelId 변경 대응)
+      fetch('/api/chzzk/channel-info', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelId: userProfile.channelId })
+      })
+        .then(res => res.json())
+        .then(data => {
+          const latestChatId = data?.success && data?.content?.chatChannelId
+            ? data.content.chatChannelId
+            : userProfile.chatChannelId;
+
+          if (latestChatId) {
+            if (latestChatId !== userProfile.chatChannelId) {
+              const updatedUser = { ...userProfile, chatChannelId: latestChatId };
               chzzkAuth.setUser(updatedUser);
               setUserProfile(updatedUser);
-              chzzkChatClient.connect(data.content.chatChannelId, userProfile.channelName);
             }
-          })
-          .catch(err => console.error('[App] Failed to fetch latest chatChannelId:', err));
-      }
+            chzzkChatClient.connect(latestChatId, userProfile.channelName);
+          }
+        })
+        .catch(err => {
+          console.error('[App] Failed to fetch latest chatChannelId:', err);
+          if (userProfile.chatChannelId) {
+            chzzkChatClient.connect(userProfile.chatChannelId, userProfile.channelName);
+          }
+        });
     } else {
       chzzkChatClient.disconnect();
     }

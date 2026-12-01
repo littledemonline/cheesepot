@@ -200,6 +200,7 @@ class ChzzkChatClient {
         } catch {}
 
         const msgText = item.msg || '';
+        console.log(`[ChzzkChat] Recv (${cmd}): ${nickname}: ${msgText}`);
 
         // chatBridge로 전달 -> 모든 미니게임(틱택토, 오목, 룰렛 등)에 실시간 반영!
         chatBridge.emitMessage(nickname, msgText, isDonation, donationAmount);
