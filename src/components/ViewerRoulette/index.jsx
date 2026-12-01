@@ -77,6 +77,10 @@ export default function ViewerRoulette() {
     return [];
   });
   const [isSpinning, setIsSpinning] = useState(false);
+  const isSpinningRef = useRef(isSpinning);
+  useEffect(() => {
+    isSpinningRef.current = isSpinning;
+  }, [isSpinning]);
   const [lastWinner, setLastWinner] = useState(initialSaved?.lastWinner || null);
   const [history, setHistory] = useState(initialSaved?.history || []);
 
@@ -260,6 +264,10 @@ export default function ViewerRoulette() {
   // 3. 실시간 채팅 & 치즈 후원 항목 접수 처리
   useEffect(() => {
     const handleChat = (chatEvent) => {
+      if (chatEvent.isSystem || chatEvent.nickname === '시스템 봇' || chatEvent.nickname === '시스템') {
+        return;
+      }
+
       const msg = (chatEvent.message || '').trim();
       const nickname = chatEvent.nickname || '익명시청자';
       const isDonation = Boolean(chatEvent.isDonation);
@@ -282,6 +290,13 @@ export default function ViewerRoulette() {
 
       const userKey = (chatEvent.userId || chatEvent.nickname || '').trim().toLowerCase();
       if (!userKey) return;
+
+      // 0) 룰렛이 돌아가는 중에는 항목 추가 및 가중치 증가 차단
+      if (isSpinningRef.current) {
+        setNoticeMessage('🎡 룰렛이 돌아가는 중에는 항목을 추가할 수 없습니다! (회전 종료 후 가능)');
+        setTimeout(() => setNoticeMessage(null), 2500);
+        return;
+      }
 
       // 1) 항목 접수가 비활성화(중단/마감)된 상태일 때 피드백
       if (!isCollectingActive) {
@@ -401,6 +416,11 @@ export default function ViewerRoulette() {
   // 스트리머가 직접 항목 추가
   const handleAddDirectItem = (e) => {
     e?.preventDefault();
+    if (isSpinning) {
+      setNoticeMessage('🎡 룰렛이 돌아가는 중에는 항목을 추가할 수 없습니다!');
+      setTimeout(() => setNoticeMessage(null), 2500);
+      return;
+    }
     const name = customItemInput.trim();
     if (!name) return;
 
@@ -591,16 +611,40 @@ export default function ViewerRoulette() {
     <div className="w-full max-w-[1700px] mx-auto px-4 py-2 flex flex-col items-center select-none font-sans">
       {/* 알림 토스트 배너 */}
       {noticeMessage && (
-        <div className="fixed top-20 z-50 px-5 py-2.5 rounded-2xl bg-amber-500/20 border-2 border-[#ffcc00] text-[#ffcc00] font-black text-sm shadow-2xl backdrop-blur-md animate-bounce flex items-center gap-2">
-          <AlertCircle size={18} />
-          <span>{noticeMessage}</span>
+        <div
+          style={{
+            position: 'fixed',
+            top: '84px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 100
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: '#0a0e1a',
+              border: '2px solid #ffcc00',
+              color: '#ffffff',
+              boxShadow: '0 10px 35px rgba(0, 0, 0, 0.9), 0 0 18px rgba(255, 204, 0, 0.35)'
+            }}
+            className="px-5 py-2.5 rounded-2xl font-black text-sm animate-bounce flex items-center gap-2 whitespace-nowrap"
+          >
+            <AlertCircle size={18} style={{ color: '#ffcc00', flexShrink: 0 }} />
+            <span style={{ color: '#ffffff' }}>{noticeMessage}</span>
+          </div>
         </div>
       )}
 
       {/* 당첨 결과 축하 모달 */}
       {showWinnerModal && lastWinner && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in">
-          <div className="bg-[#0e1424] border-3 border-[#ffcc00] rounded-3xl p-8 max-w-md w-full shadow-2xl text-center relative animate-bounce">
+        <div
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.85)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm p-4 animate-fade-in"
+        >
+          <div
+            style={{ backgroundColor: '#0b1120', border: '3px solid #ffcc00' }}
+            className="rounded-3xl p-8 max-w-md w-full shadow-2xl text-center relative animate-bounce"
+          >
             <button
               onClick={() => setShowWinnerModal(false)}
               className="absolute top-4 right-4 text-slate-400 hover:text-white w-8 h-8 rounded-full bg-white/10 flex items-center justify-center cursor-pointer"
@@ -631,8 +675,14 @@ export default function ViewerRoulette() {
       {/* ⚙️ 시청자 룰렛 상세 설정 모달 (주제, 시간, 후원 여부 등) */}
       {/* ============================================================== */}
       {isSettingsOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in">
-          <div className="bg-[#0e1424] border-2 border-[#ffcc00] rounded-3xl p-6 max-w-lg w-full shadow-2xl relative text-left">
+        <div
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.85)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-md p-4 animate-fade-in"
+        >
+          <div
+            style={{ backgroundColor: '#0b1120', border: '2px solid #ffcc00' }}
+            className="rounded-3xl p-6 max-w-lg w-full shadow-2xl relative text-left"
+          >
             <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
               <div className="flex items-center gap-2.5">
                 <Settings size={20} className="text-[#ffcc00]" />
@@ -659,7 +709,8 @@ export default function ViewerRoulette() {
                   onChange={(e) => setTempTopic(e.target.value)}
                   placeholder="예: 음식, 벌칙, 야식추천"
                   maxLength={10}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#060a14] border border-[#ffcc00]/40 text-[#ffcc00] font-black text-sm focus:border-[#ffcc00] focus:outline-none"
+                  style={{ backgroundColor: '#060a14', color: '#ffcc00' }}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#ffcc00]/40 font-black text-sm focus:border-[#ffcc00] focus:outline-none"
                 />
               </div>
 
@@ -670,7 +721,7 @@ export default function ViewerRoulette() {
                   <span className="text-[10px] text-slate-400 font-normal">0분 0초 = 무제한</span>
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="flex items-center gap-2 bg-[#060a14] border border-white/15 rounded-xl px-3 py-2">
+                  <div style={{ backgroundColor: '#060a14' }} className="flex items-center gap-2 border border-white/15 rounded-xl px-3 py-2">
                     <input
                       type="number"
                       min={0}
@@ -681,7 +732,7 @@ export default function ViewerRoulette() {
                     />
                     <span className="text-xs text-slate-400">분</span>
                   </div>
-                  <div className="flex items-center gap-2 bg-[#060a14] border border-white/15 rounded-xl px-3 py-2">
+                  <div style={{ backgroundColor: '#060a14' }} className="flex items-center gap-2 border border-white/15 rounded-xl px-3 py-2">
                     <input
                       type="number"
                       min={0}
@@ -710,7 +761,8 @@ export default function ViewerRoulette() {
                         setTempTimerMinutes(p.m);
                         setTempTimerSecondsInput(p.s);
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-bold text-slate-300 border border-white/10 cursor-pointer"
+                      style={{ backgroundColor: '#131b2e', color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.15)' }}
+                      className="px-2.5 py-1 rounded-lg hover:bg-white/10 text-[11px] font-bold cursor-pointer"
                     >
                       {p.label}
                     </button>
@@ -719,7 +771,7 @@ export default function ViewerRoulette() {
               </div>
 
               {/* 3. 후원만 가능 여부 (치즈 후원 전용 룰렛) */}
-              <div className="p-3.5 rounded-2xl bg-[#060a14] border border-white/10 space-y-3">
+              <div style={{ backgroundColor: '#060a14' }} className="p-3.5 rounded-2xl border border-white/10 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="text-xs font-black text-white flex items-center gap-1.5">
@@ -894,7 +946,8 @@ export default function ViewerRoulette() {
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-300 cursor-pointer"
+                style={{ backgroundColor: '#1e293b', color: '#ffffff', border: '1px solid rgba(255,255,255,0.2)' }}
+                className="flex-1 py-2.5 rounded-xl hover:bg-slate-700 text-xs font-bold cursor-pointer"
               >
                 취소
               </button>
@@ -914,8 +967,14 @@ export default function ViewerRoulette() {
       {/* 룰렛 보관함 (임시저장 & 프리셋 관리) 모달 */}
       {/* ============================================================== */}
       {isPresetModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="bg-[#0a0e1a] border-2 border-[#ffcc00]/50 rounded-3xl p-6 max-w-lg w-full shadow-2xl relative max-h-[85vh] flex flex-col">
+        <div
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.85)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md animate-fade-in"
+        >
+          <div
+            style={{ backgroundColor: '#0b1120', border: '2px solid rgba(255, 204, 0, 0.5)' }}
+            className="rounded-3xl p-6 max-w-lg w-full shadow-2xl relative max-h-[85vh] flex flex-col"
+          >
             {/* 헤더 (왼쪽 X버튼 제거 및 글자 가림 해결) */}
             <div className="flex items-center gap-3 mb-4 pb-3 border-b border-white/10">
               <div 
@@ -1333,9 +1392,19 @@ export default function ViewerRoulette() {
         {/* ================= 왼쪽: 캔버스 룰렛 (6열) ================= */}
         <div className="lg:col-span-6 flex flex-col items-center justify-center bg-[#0a0e1a] border border-white/10 rounded-3xl p-6 shadow-2xl relative">
           {recentAdded && (
-            <div className="absolute top-4 left-6 z-20 px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-[#ffcc00] text-[#ffcc00] text-xs font-black shadow-lg animate-fade-in flex items-center gap-2">
-              <Sparkles size={14} />
-              <span>[{recentAdded.creator}] 님이 '{recentAdded.name}' {recentAdded.action}!</span>
+            <div
+              style={{
+                backgroundColor: 'rgba(10, 14, 26, 0.96)',
+                border: '2px solid #ffcc00',
+                color: '#ffffff',
+                boxShadow: '0 8px 28px rgba(0, 0, 0, 0.9), 0 0 14px rgba(255, 204, 0, 0.35)'
+              }}
+              className="absolute top-4 left-6 z-20 px-4 py-2 rounded-xl text-xs font-black animate-fade-in flex items-center gap-2"
+            >
+              <Sparkles size={14} style={{ color: '#ffcc00', flexShrink: 0 }} />
+              <span>
+                <strong style={{ color: '#ffcc00' }}>[{recentAdded.creator}]</strong> 님이 &apos;{recentAdded.name}&apos; {recentAdded.action}!
+              </span>
             </div>
           )}
 

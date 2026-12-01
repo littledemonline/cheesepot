@@ -99,6 +99,10 @@ export default function VoteRoulette() {
 
   // 4. 룰렛 스핀 상태
   const [isSpinning, setIsSpinning] = useState(false);
+  const isSpinningRef = useRef(isSpinning);
+  useEffect(() => {
+    isSpinningRef.current = isSpinning;
+  }, [isSpinning]);
   const [lastWinner, setLastWinner] = useState(initialSaved?.lastWinner || null);
   const [history, setHistory] = useState(initialSaved?.history || []);
   const [showWinnerModal, setShowWinnerModal] = useState(false);
@@ -234,6 +238,10 @@ export default function VoteRoulette() {
   // 3. 실시간 채팅 & 치즈 후원 투표 처리
   useEffect(() => {
     const handleChat = (chatEvent) => {
+      if (chatEvent.isSystem || chatEvent.nickname === '시스템 봇' || chatEvent.nickname === '시스템') {
+        return;
+      }
+
       const msg = (chatEvent.message || '').trim();
       const nickname = chatEvent.nickname || '익명시청자';
       const userKey = (chatEvent.userId || chatEvent.nickname || '').trim().toLowerCase();
@@ -274,6 +282,13 @@ export default function VoteRoulette() {
       }
 
       if (pickedIndex === -1) return;
+
+      // 룰렛이 돌아가는 동안에는 채팅/후원 투표 차단 (회전 종료 후 가능)
+      if (isSpinningRef.current) {
+        setNoticeMessage('🎡 룰렛이 돌아가는 중에는 투표할 수 없습니다! (회전 종료 후 가능)');
+        setTimeout(() => setNoticeMessage(null), 2500);
+        return;
+      }
 
       const targetCandidate = currentList[pickedIndex];
 
@@ -371,6 +386,11 @@ export default function VoteRoulette() {
   // 후보 추가 (스트리머 직접 입력)
   const handleAddCandidate = (e) => {
     e?.preventDefault();
+    if (isSpinning) {
+      setNoticeMessage('🎡 룰렛이 돌아가는 중에는 후보를 추가할 수 없습니다!');
+      setTimeout(() => setNoticeMessage(null), 2500);
+      return;
+    }
     const name = newCandidateInput.trim();
     if (!name) return;
     if (candidates.length >= 20) {
@@ -966,8 +986,14 @@ export default function VoteRoulette() {
       {/* 1. 투표 룰렛 설정 모달 */}
       {/* ============================================================== */}
       {isSettingsOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="bg-[#0a0e1a] border-2 border-[#ffcc00]/50 rounded-3xl p-6 max-w-lg w-full shadow-2xl relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+        <div
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.85)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md animate-fade-in"
+        >
+          <div
+            style={{ backgroundColor: '#0b1120', border: '2px solid rgba(255, 204, 0, 0.5)' }}
+            className="rounded-3xl p-6 max-w-lg w-full shadow-2xl relative max-h-[90vh] overflow-y-auto custom-scrollbar"
+          >
             
             {/* 모달 헤더 */}
             <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
@@ -1234,8 +1260,14 @@ export default function VoteRoulette() {
       {/* 2. 룰렛 보관함 모달 */}
       {/* ============================================================== */}
       {isPresetModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="bg-[#0a0e1a] border-2 border-[#ffcc00]/50 rounded-3xl p-6 max-w-lg w-full shadow-2xl relative max-h-[85vh] flex flex-col">
+        <div
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.85)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md animate-fade-in"
+        >
+          <div
+            style={{ backgroundColor: '#0b1120', border: '2px solid rgba(255, 204, 0, 0.5)' }}
+            className="rounded-3xl p-6 max-w-lg w-full shadow-2xl relative max-h-[85vh] flex flex-col"
+          >
             
             <div className="flex items-center gap-3 mb-4 pb-3 border-b border-white/10">
               <div 
@@ -1419,9 +1451,12 @@ export default function VoteRoulette() {
       {/* 3. 당첨 축하 골드 모달 */}
       {/* ============================================================== */}
       {showWinnerModal && lastWinner && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-          <div style={{ maxWidth: '380px', width: '90%' }}
-            className="bg-[#0a0e1a] border-4 border-[#ffcc00] rounded-3xl p-7 shadow-2xl text-center relative overflow-hidden animate-bounce-in mx-auto">
+        <div
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.85)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md animate-fade-in"
+        >
+          <div style={{ maxWidth: '380px', width: '90%', backgroundColor: '#0b1120', border: '4px solid #ffcc00' }}
+            className="rounded-3xl p-7 shadow-2xl text-center relative overflow-hidden animate-bounce-in mx-auto">
             <div className="w-20 h-20 mx-auto rounded-3xl bg-amber-500/20 border-2 border-[#ffcc00] flex items-center justify-center text-4xl mb-4 shadow-lg shadow-amber-500/30">
               🏆
             </div>

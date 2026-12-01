@@ -3,9 +3,9 @@ import { sounds } from '../../utils/soundEffects';
 import confetti from 'canvas-confetti';
 
 const SLICE_COLORS = [
-  '#ffcc00', '#3b82f6', '#ec4899', '#f59e0b', '#8b5cf6',
-  '#06b6d4', '#10b981', '#ef4444', '#6366f1', '#14b8a6',
-  '#f97316', '#a855f7', '#84cc16', '#0ea5e9'
+  '#3b82f6', '#ec4899', '#10b981', '#f97316', '#8b5cf6',
+  '#06b6d4', '#ef4444', '#6366f1', '#14b8a6', '#ffcc00',
+  '#a855f7', '#84cc16', '#0ea5e9', '#f59e0b'
 ];
 
 export default function ViewerWheel({
