@@ -59,6 +59,15 @@ class ChzzkChatClient {
       return false;
     }
 
+    // 이미 같은 채팅방에 정상 연결 중이거나 연결 시도 중이면 중복 연결 방지
+    if (
+      this.currentChatChannelId === chatChannelId &&
+      this.ws &&
+      (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)
+    ) {
+      return true;
+    }
+
     this.isManualDisconnect = false;
     this.currentChatChannelId = chatChannelId;
     this.currentChannelName = channelName;
@@ -224,10 +233,18 @@ class ChzzkChatClient {
       this.reconnectTimer = null;
     }
     if (this.ws) {
-      try {
-        this.ws.close();
-      } catch {}
+      const oldWs = this.ws;
       this.ws = null;
+      // 이전 소켓이 닫히며 onclose -> 무한 재연결 루프를 유발하지 않도록 핸들러 제거
+      oldWs.onopen = null;
+      oldWs.onmessage = null;
+      oldWs.onerror = null;
+      oldWs.onclose = null;
+      try {
+        if (oldWs.readyState === WebSocket.OPEN || oldWs.readyState === WebSocket.CONNECTING) {
+          oldWs.close();
+        }
+      } catch {}
     }
     if (manual) {
       this._setStatus('disconnected');
