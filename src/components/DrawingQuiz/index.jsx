@@ -196,6 +196,8 @@ export default function DrawingQuiz() {
     setCurrentRound(roundNum);
     setWinners([]);
     setLastWinner(null);
+    setCurrentWord('');
+    setHintLevel(0);
     setIsGameOver(false);
 
     if (gameSettings.wordMode === 'system') {
@@ -209,7 +211,7 @@ export default function DrawingQuiz() {
         if (!choices.includes(word)) choices.push(word);
       }
       setWordChoices(choices);
-      setCurrentWord(choices[0] || '');
+      setCurrentWord('');
       setSystemPickTimer(10);
       setQuizPhase('system_picking');
       chatBridge.emitMessage('시스템 봇', `⏳ [ROUND ${roundNum}] 스트리머가 10초 동안 제시어 3개 중 하나를 선택합니다!`);
@@ -232,11 +234,14 @@ export default function DrawingQuiz() {
     sounds.playClick();
     setIsQuizActive(false);
     setQuizPhase('idle');
+    setCurrentWord('');
+    setHintLevel(0);
     setWinners([]);
     setLastWinner(null);
     setCumulativeWinners([]);
     setTotalScores({});
     setCurrentRound(1);
+    setIsGameOver(false);
     try {
       localStorage.removeItem(STORAGE_KEY_QUIZ);
     } catch {}
@@ -252,6 +257,9 @@ export default function DrawingQuiz() {
       setIsQuizActive(false);
       setIsGameOver(true);
       setQuizPhase('idle');
+      setLastWinner(null);
+      setCurrentWord('');
+      setHintLevel(0);
       confetti({ particleCount: 200, spread: 100, origin: { y: 0.5 } });
       return;
     }
@@ -527,6 +535,12 @@ export default function DrawingQuiz() {
 
   // Render Hint Text
   const renderHint = () => {
+    if (quizPhase !== 'drawing') {
+      if (quizPhase === 'system_picking' || quizPhase === 'streamer_input' || quizPhase === 'viewer_collecting') {
+        return '제시어 선택 중';
+      }
+      return '대기 중';
+    }
     if (!currentWord) return '대기 중';
     if (!gameSettings.enableHints) return '힌트 꺼짐';
     return formatWordHint(currentWord, hintLevel);
@@ -678,7 +692,11 @@ export default function DrawingQuiz() {
                 className="btn-cheese px-4 py-2 text-xs font-black text-[#080c16] flex items-center gap-1.5 shadow-lg shadow-amber-400/40 cursor-pointer"
               >
                 <Sparkles size={14} />
-                <span>다음 문제 시작 ⚡</span>
+                <span>
+                  {gameSettings.totalRounds !== 'unlimited' && currentRound >= gameSettings.totalRounds
+                    ? '최종 결과 보기 🏆'
+                    : '다음 문제 시작 ⚡'}
+                </span>
               </button>
             </div>
           ) : (
@@ -715,7 +733,11 @@ export default function DrawingQuiz() {
                 className="btn-cheese px-4 py-2 text-xs font-black text-[#080c16] flex items-center gap-1.5 shadow-lg shadow-amber-400/40 cursor-pointer"
               >
                 <Sparkles size={14} />
-                <span>다음 문제 시작 ⚡</span>
+                <span>
+                  {gameSettings.totalRounds !== 'unlimited' && currentRound >= gameSettings.totalRounds
+                    ? '최종 결과 보기 🏆'
+                    : '다음 문제 시작 ⚡'}
+                </span>
               </button>
             </div>
           )
@@ -775,9 +797,116 @@ export default function DrawingQuiz() {
         </div>
       </div>
 
+      {/* Quiz Game Over Modal (전체 라운드 종료 시 최종 1등 축하 화면) */}
+      {isGameOver && (() => {
+        const rankedList = cumulativeWinners.length > 0
+          ? [...cumulativeWinners].sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0))
+          : Object.entries(totalScores)
+              .sort((a, b) => b[1] - a[1])
+              .map(([nickname, totalScore]) => ({ nickname, totalScore, winCount: null }));
+        const champion = rankedList[0] || null;
+
+        return (
+          <div
+            style={{ backgroundColor: 'rgba(0, 0, 0, 0.85)' }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md animate-fade-in select-none"
+          >
+            <div
+              style={{
+                maxWidth: '460px',
+                width: '100%',
+                backgroundColor: '#0b1120',
+                border: '3px solid #ffcc00',
+                boxShadow: '0 25px 60px rgba(0, 0, 0, 0.95), 0 0 35px rgba(255, 204, 0, 0.35)'
+              }}
+              className="rounded-3xl p-7 text-center relative overflow-hidden"
+            >
+              <div
+                style={{ backgroundColor: 'rgba(255, 204, 0, 0.15)', border: '2px solid #ffcc00' }}
+                className="w-20 h-20 mx-auto rounded-3xl flex items-center justify-center text-4xl mb-4 shadow-lg"
+              >
+                👑
+              </div>
+              <p className="text-xs font-black text-[#ffcc00] tracking-widest uppercase mb-1">
+                그림 퀴즈 전체 라운드 종료!
+              </p>
+
+              {champion ? (
+                <>
+                  <h2 className="text-2xl font-black text-white mt-1 mb-2">
+                    최종 우승자는 <span className="text-[#ffcc00]">{champion.nickname}</span> 님! 🎉
+                  </h2>
+                  <p className="text-sm text-slate-300 mb-5">
+                    총 <strong className="text-[#ffcc00] font-black">{champion.totalScore}점</strong>
+                    {champion.winCount ? ` (${champion.winCount}문제 정답)` : ''}으로 1등을 차지했습니다! 축하합니다!
+                  </p>
+
+                  {rankedList.length > 1 && (
+                    <div
+                      style={{ backgroundColor: '#060a14', border: '1px solid rgba(255,255,255,0.12)' }}
+                      className="rounded-2xl p-3 mb-5 flex flex-col gap-1.5 text-left"
+                    >
+                      <div className="text-[11px] font-black text-slate-400 mb-0.5 flex items-center gap-1">
+                        <Trophy size={12} className="text-[#ffcc00]" />
+                        <span>최종 순위 요약</span>
+                      </div>
+                      {rankedList.slice(0, 5).map((r, idx) => (
+                        <div
+                          key={r.nickname + idx}
+                          className="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-white/5"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span
+                              style={{
+                                backgroundColor: idx === 0 ? '#ffcc00' : idx === 1 ? '#e2e8f0' : idx === 2 ? '#b45309' : '#1e293b',
+                                color: idx <= 1 ? '#080c16' : '#ffffff'
+                              }}
+                              className="w-5 h-5 rounded-full flex items-center justify-center font-black text-[11px]"
+                            >
+                              {idx + 1}
+                            </span>
+                            <span className="font-bold text-white">{r.nickname}</span>
+                          </div>
+                          <span className="font-black text-[#ffcc00]">
+                            {r.totalScore}점{r.winCount ? ` (${r.winCount}회)` : ''}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <h2 className="text-xl font-black text-white mt-1 mb-2">
+                    그림 퀴즈가 종료되었습니다!
+                  </h2>
+                  <p className="text-sm text-slate-300 mb-6">
+                    아쉽게도 이번 게임에서는 정답자가 나오지 않았습니다.
+                  </p>
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  sounds.playPop();
+                  setIsGameOver(false);
+                }}
+                className="btn-cheese w-full py-3 rounded-2xl text-sm font-black shadow-xl shadow-amber-500/30 cursor-pointer"
+              >
+                확인 (대기 화면으로)
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Quiz Settings Modal (Opened from Section 4: 퀴즈설정) */}
       {showSettingsModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 select-none animate-fade-in">
+        <div
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.85)' }}
+          className="fixed inset-0 z-50 backdrop-blur-md flex items-center justify-center p-4 select-none animate-fade-in"
+        >
           <div 
             style={{ 
               maxWidth: '560px', 

@@ -719,8 +719,18 @@ export default function VoteStudio() {
       {/* [ 투표 설정 ] 모달 팝업 (그림 퀴즈 설정창 스타일) */}
       {/* ============================================================== */}
       {isSettingsOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in select-none">
-          <div className="bg-[#0b101d] border-2 border-[#ffcc00] rounded-3xl p-6 max-w-lg w-full shadow-2xl relative text-left flex flex-col gap-5 max-h-[90vh] overflow-hidden">
+        <div
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.85)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-md p-4 animate-fade-in select-none"
+        >
+          <div
+            style={{
+              backgroundColor: '#0b101d',
+              border: '2px solid #ffcc00',
+              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.95)'
+            }}
+            className="rounded-3xl p-6 max-w-lg w-full relative text-left flex flex-col gap-5 max-h-[90vh] overflow-hidden"
+          >
             
             {/* 모달 헤더 */}
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
@@ -730,7 +740,8 @@ export default function VoteStudio() {
               </div>
               <button
                 onClick={() => setIsSettingsOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/10 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)', color: '#cbd5e1' }}
+                className="w-8 h-8 rounded-full hover:text-white flex items-center justify-center cursor-pointer transition-colors"
               >
                 <X size={18} />
               </button>
@@ -740,7 +751,7 @@ export default function VoteStudio() {
             <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-4 text-xs">
               
               {/* 1. 투표 제목 설정 */}
-              <div className="bg-slate-900/90 p-3.5 rounded-2xl border border-white/10 flex flex-col gap-2">
+              <div style={{ backgroundColor: '#111827' }} className="p-3.5 rounded-2xl border border-white/10 flex flex-col gap-2">
                 <label className="font-bold text-white flex items-center gap-1.5">
                   <span className="text-[#ffcc00]">📝</span>
                   <span>투표 제목 설정</span>
@@ -750,12 +761,13 @@ export default function VoteStudio() {
                   value={tempTitle}
                   onChange={(e) => setTempTitle(e.target.value)}
                   placeholder="예: 오늘의 야식 메뉴 투표"
-                  className="w-full bg-[#060a14] border border-[#ffcc00]/40 rounded-xl px-3.5 py-2.5 text-white font-bold text-sm focus:border-[#ffcc00] focus:outline-none"
+                  style={{ backgroundColor: '#060a14', color: '#ffffff' }}
+                  className="w-full border border-[#ffcc00]/40 rounded-xl px-3.5 py-2.5 font-bold text-sm focus:border-[#ffcc00] focus:outline-none"
                 />
               </div>
 
               {/* 2. 투표 시간 설정 */}
-              <div className="bg-slate-900/90 p-3.5 rounded-2xl border border-white/10 flex flex-col gap-2.5">
+              <div style={{ backgroundColor: '#111827' }} className="p-3.5 rounded-2xl border border-white/10 flex flex-col gap-2.5">
                 <label className="font-bold text-white flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <span className="text-[#ffcc00]">⏱️</span>
@@ -885,7 +897,7 @@ export default function VoteStudio() {
               </div>
 
               {/* 3. 후원 투표 ON/OFF 및 단가/중복 설정 */}
-              <div className="bg-slate-900/90 p-3.5 rounded-2xl border border-white/10 flex flex-col gap-3">
+              <div style={{ backgroundColor: '#111827' }} className="p-3.5 rounded-2xl border border-white/10 flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <label className="font-bold text-white flex items-center gap-1.5">
                     <span className="text-[#ffcc00]">🧀</span>
@@ -1061,7 +1073,7 @@ export default function VoteStudio() {
               </div>
 
               {/* 4. 투표 항목 추가 및 제거 */}
-              <div className="bg-slate-900/90 p-3.5 rounded-2xl border border-white/10 flex flex-col gap-2.5">
+              <div style={{ backgroundColor: '#111827' }} className="p-3.5 rounded-2xl border border-white/10 flex flex-col gap-2.5">
                 <label className="font-bold text-white flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <span className="text-[#ffcc00]">📋</span>
@@ -1074,7 +1086,8 @@ export default function VoteStudio() {
                   {tempCandidates.map((c, i) => (
                     <div
                       key={c.id}
-                      className="flex items-center gap-2 p-2 rounded-xl bg-black/40 border border-white/10"
+                      style={{ backgroundColor: '#060a14' }}
+                      className="flex items-center gap-2 p-2 rounded-xl border border-white/10"
                     >
                       <span 
                         className="w-6 h-6 rounded-lg font-black text-xs flex items-center justify-center shrink-0"
@@ -1116,7 +1129,8 @@ export default function VoteStudio() {
                     value={newCandidateInput}
                     onChange={(e) => setNewCandidateInput(e.target.value)}
                     placeholder="새 항목 이름 입력 (예: 5번항목)"
-                    className="flex-1 bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-bold focus:border-[#ffcc00] focus:outline-none"
+                    style={{ backgroundColor: '#060a14', color: '#ffffff' }}
+                    className="flex-1 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold focus:border-[#ffcc00] focus:outline-none"
                   />
                   <button
                     type="button"

@@ -147,7 +147,7 @@ export function isAnswerMatch(userMsg, targetWord, allowAliases = true) {
 // 언어별 힌트 포맷팅 함수 (한글 3단계, 영문 2단계)
 export function formatWordHint(word, hintLevel) {
   if (!word) return '대기 중';
-  if (hintLevel === 0) return `${word.length}글자 힌트 준비 중`;
+  if (hintLevel === 0) return '힌트 준비 중';
 
   const isKor = isKoreanWord(word);
 
