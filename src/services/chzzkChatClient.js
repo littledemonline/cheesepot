@@ -158,11 +158,29 @@ class ChzzkChatClient {
   _handlePacket(packet) {
     const { cmd, bdy } = packet;
 
+    // 서버 PONG 응답 (cmd: 10000) 제외하고 모든 패킷 디버그 로깅
+    if (cmd !== 10000) {
+      console.log(`[ChzzkChat] Packet cmd=${cmd}`, packet);
+    }
+
     // 핸드셰이크 완료 승인 (cmd: 10100)
     if (cmd === 10100) {
       console.log(`[ChzzkChat] Handshake successful! sid: ${bdy?.sid}`);
       this.reconnectAttempts = 0;
       this._setStatus('connected', { sid: bdy?.sid });
+
+      // 최근 채팅 요청 (cmd: 5101) 전송 -> 연결 활성화 및 최근 채팅 수신 확인
+      if (this.ws && this.ws.readyState === WebSocket.OPEN && bdy?.sid) {
+        this.ws.send(JSON.stringify({
+          ver: '2',
+          cmd: 5101,
+          svcid: 'game',
+          cid: this.currentChatChannelId,
+          sid: bdy.sid,
+          bdy: { recentMessageCount: 10 },
+          tid: 2
+        }));
+      }
       return;
     }
 
