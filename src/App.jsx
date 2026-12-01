@@ -65,6 +65,7 @@ export default function App() {
       })
         .then(res => res.json())
         .then(data => {
+          console.log('[App] channel-info result:', data);
           const latestChatId = data?.success && data?.content?.chatChannelId
             ? data.content.chatChannelId
             : userProfile.chatChannelId;
